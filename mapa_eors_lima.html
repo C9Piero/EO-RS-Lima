@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mapa EO-RS Lima – Pequeños Detalles</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f4f7f5; }
+
+  header {
+    background: #1a3c2e;
+    color: #fff;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  header h1 { font-size: 17px; font-weight: 600; letter-spacing: 0.01em; }
+  header p { font-size: 12px; color: #9fcfb8; margin-top: 2px; }
+  .header-pills { display: flex; gap: 8px; flex-shrink: 0; flex-wrap: wrap; }
+  .pill {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 20px; padding: 4px 12px;
+    font-size: 12px; font-weight: 500; color: #fff;
+  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+
+  #map { width: 100%; height: calc(100vh - 64px); }
+
+  .leaflet-popup-content-wrapper {
+    border-radius: 14px !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.14) !important;
+    padding: 0 !important;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+  }
+  .leaflet-popup-content { margin: 0 !important; width: 310px !important; }
+  .leaflet-popup-tip { background: #fff !important; }
+
+  .pop-head { padding: 14px 16px 11px; }
+  .pop-name { font-size: 15px; font-weight: 600; color: #111; line-height: 1.3; margin-bottom: 7px; }
+  .pop-compat {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11.5px; font-weight: 600;
+    padding: 4px 10px; border-radius: 20px;
+  }
+  .pop-divider { height: 1px; background: #f0f4f2; margin: 0; }
+  .pop-body { padding: 12px 16px 14px; }
+  .pop-desc {
+    font-size: 12.5px; color: #4b5563; line-height: 1.55;
+    margin-bottom: 11px;
+    border-left: 3px solid #d1fae5;
+    padding-left: 9px;
+  }
+  .pop-row { display: flex; gap: 8px; margin-bottom: 6px; align-items: flex-start; font-size: 12.5px; color: #374151; }
+  .pop-icon { width: 18px; flex-shrink: 0; text-align: center; font-size: 13px; margin-top: 0px; }
+  .pop-types { display: flex; flex-wrap: wrap; gap: 4px; }
+  .pop-tag {
+    background: #f1f5f9; color: #475569;
+    font-size: 10.5px; font-weight: 500;
+    padding: 2px 8px; border-radius: 10px;
+  }
+  .pop-dato {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: 9px;
+    padding: 8px 11px;
+    font-size: 12px; color: #166534; font-weight: 500;
+    margin-top: 10px; line-height: 1.45;
+  }
+  .pop-link {
+    display: block; text-align: center;
+    margin-top: 10px; padding: 7px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 12px; color: #2563eb;
+    text-decoration: none; font-weight: 500;
+  }
+  .pop-link:hover { background: #eff6ff; }
+
+  #legend {
+    position: absolute; bottom: 24px; left: 16px; z-index: 999;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px; padding: 12px 16px;
+    font-size: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+  }
+  #legend h3 { font-size: 11px; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 9px; }
+  .leg-row { display: flex; align-items: center; gap: 9px; margin-bottom: 7px; color: #374151; }
+  .leg-row:last-child { margin-bottom: 0; }
+  .leg-dot { width: 13px; height: 13px; border-radius: 50%; flex-shrink: 0; border: 2px solid rgba(0,0,0,0.1); }
+
+  .leaflet-tooltip {
+    border-radius: 7px !important;
+    border: 1px solid #e2e8f0 !important;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+    padding: 4px 10px !important;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1) !important;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Mapa Estratégico de EO-RS — Lima Metropolitana</h1>
+    <p>Identificación de aliados para proyectos de Upcycling y Economía Circular · Pequeños Detalles 2024</p>
+  </div>
+  <div class="header-pills">
+    <div class="pill"><div class="dot" style="background:#22c55e"></div> 4 Muy Alta</div>
+    <div class="pill"><div class="dot" style="background:#f59e0b"></div> 6 Alta</div>
+    <div class="pill"><div class="dot" style="background:#f97316"></div> 4 Media</div>
+    <div class="pill"><div class="dot" style="background:#ef4444"></div> 1 Baja</div>
+    <div class="pill">15 EO-RS totales</div>
+  </div>
+</header>
+
+<div id="map"></div>
+
+<div id="legend">
+  <h3>Compatibilidad Upcycling</h3>
+  <div class="leg-row"><div class="leg-dot" style="background:#22c55e"></div> Muy Alta — Prioridad inmediata</div>
+  <div class="leg-row"><div class="leg-dot" style="background:#f59e0b"></div> Alta — Alta prioridad</div>
+  <div class="leg-row"><div class="leg-dot" style="background:#f97316"></div> Media — Seguimiento</div>
+  <div class="leg-row"><div class="leg-dot" style="background:#ef4444"></div> Baja — Oportunidad futura</div>
+</div>
+
+<script>
+const empresas = [
+  {
+    nombre: "Resiter Perú",
+    desc: "Gestión de residuos industriales y mineros para grandes corporativos y empresas del sector extractivo.",
+    compat: "Muy Alta", fund: 2010, ubi: "San Isidro, Lima",
+    tipo: ["Industrial", "Mineros"],
+    tel: "980 605 360", correo: "ventas@resiter.pe",
+    web: "https://www.resiter.com/paises/peru/",
+    dato: "Trabaja con grandes corporativos y minería — alto potencial de uniformes y EPP.",
+    lat: -12.0991, lng: -77.0334
+  },
+  {
+    nombre: "Ambipar Environment Perú",
+    desc: "Gestión y valorización de residuos industriales y peligrosos. Presencia nacional con más de 1,100 clientes activos.",
+    compat: "Muy Alta", fund: 1995, ubi: "San Isidro, Lima",
+    tipo: ["Industrial", "Valorizables", "Circular"],
+    tel: "939 296 621", correo: "atencionalcliente@ambipar.pe",
+    web: "https://ambipar.com/latam/?c=peru",
+    dato: "Más de 1,100 clientes y presencia nacional — alianza de escala estratégica.",
+    lat: -12.0975, lng: -77.0355
+  },
+  {
+    nombre: "Veolia Servicios Perú",
+    desc: "Gestión ambiental integral: residuos industriales, peligrosos, agua y saneamiento. Subsidiaria de multinacional francesa.",
+    compat: "Muy Alta", fund: 2008, ubi: "Miraflores, Lima",
+    tipo: ["Industrial", "Peligrosos", "Municipal", "Circular"],
+    tel: "705-7000", correo: "info.peru@veolia.com",
+    web: "https://www.veolia.com/latamib/",
+    dato: "Multinacional líder global — capacidad para proyectos de gran escala e impacto.",
+    lat: -12.1200, lng: -77.0280
+  },
+  {
+    nombre: "CARYMA",
+    desc: "Recolección, transporte y valorización de residuos industriales y valorizables. Operador con enfoque en economía circular.",
+    compat: "Muy Alta", fund: 2008, ubi: "Chosica, Lima Este",
+    tipo: ["Valorizables", "Industrial", "Circular"],
+    tel: "933 686 757", correo: "comercial@caryma.pe",
+    web: "https://www.caryma.pe/",
+    dato: "Relación activa con Pequeños Detalles — prioridad #1 para expansión inmediata.",
+    lat: -11.9340, lng: -76.6900
+  },
+  {
+    nombre: "Petramás",
+    desc: "Mayor operador peruano de residuos sólidos municipales. Gestiona el relleno sanitario de Huaycoloro y convierte biogás en energía.",
+    compat: "Alta", fund: 1994, ubi: "Surco, Lima",
+    tipo: ["Municipal", "Circular"],
+    tel: "514199300", correo: "comercial@petramas.com",
+    web: "http://www.petramas.com",
+    dato: "Convierte biogás en energía eléctrica — referente nacional en economía circular.",
+    lat: -12.1300, lng: -77.0050
+  },
+  {
+    nombre: "ENVAK",
+    desc: "Operador EO-RS especializado en valorización de residuos y economía circular. Zona este de Lima.",
+    compat: "Alta", fund: 2000, ubi: "Lurigancho, Lima Este",
+    tipo: ["Valorizables", "Circular"],
+    tel: "982340530", correo: "comercial@envak.pe",
+    web: "https://www.envak.pe/",
+    dato: "Economía circular como foco estratégico central — muy alineado con el modelo de upcycling.",
+    lat: -11.9820, lng: -76.8520
+  },
+  {
+    nombre: "CM Ampco Perú",
+    desc: "Gestión de residuos industriales y peligrosos. Cartera consolidada de clientes corporativos en Lima.",
+    compat: "Alta", fund: 2002, ubi: "Miraflores, Lima",
+    tipo: ["Industrial", "Peligrosos"],
+    tel: "992 405 638", correo: "comercial@ampcoperu.com",
+    web: "https://ampcoperu.com/",
+    dato: "Cartera corporativa sólida — oportunidad en packaging sostenible y EPP.",
+    lat: -12.1180, lng: -77.0310
+  },
+  {
+    nombre: "Recibag R&R",
+    desc: "Gestión de residuos valorizables y producción de sacos de polipropileno. Operador EO-RS en zona norte de Lima.",
+    compat: "Alta", fund: 2015, ubi: "Los Olivos, Lima Norte",
+    tipo: ["Valorizables", "Industrial"],
+    tel: "994 274 521", correo: "ventas@recibag.com",
+    web: "https://recibag.com/",
+    dato: "Producen sacos de polipropileno — materia prima directa para uniformes y EPP de Pequeños Detalles.",
+    lat: -11.9880, lng: -77.0720
+  },
+  {
+    nombre: "Mundo Limpio",
+    desc: "Gestión integral de residuos sólidos industriales y municipales en zona sur de Lima.",
+    compat: "Alta", fund: 2006, ubi: "Lurín, Lima Sur",
+    tipo: ["Valorizables", "Municipal"],
+    tel: "974 112 277", correo: "—",
+    web: null,
+    dato: "Potencial de alianza logística en zona sur — valorización con proyección de crecimiento.",
+    lat: -12.2820, lng: -76.8820
+  },
+  {
+    nombre: "Tower & Tower",
+    desc: "Operador mediano de residuos industriales con potencial de nicho en el distrito financiero de San Isidro.",
+    compat: "Alta", fund: 1998, ubi: "San Isidro, Lima",
+    tipo: ["Industrial", "Valorizables"],
+    tel: "932 309 490", correo: "informes@towerandtower.com.pe",
+    web: "https://towerandtower.com.pe",
+    dato: "Nicho industrial en San Isidro — cercanía geográfica directa con Pequeños Detalles.",
+    lat: -12.0945, lng: -77.0360
+  },
+  {
+    nombre: "Innova Ambiental",
+    desc: "Gestión de residuos municipales con amplia cobertura urbana en Lima Metropolitana.",
+    compat: "Media", fund: 1999, ubi: "Miraflores, Lima",
+    tipo: ["Municipal"],
+    tel: "01-206-0900", correo: "comercial@innova.com.pe",
+    web: "https://innova.com.pe/",
+    dato: "Amplia presencia urbana — volumen de residuos municipales a largo plazo.",
+    lat: -12.1220, lng: -77.0295
+  },
+  {
+    nombre: "San Antonio Recycling",
+    desc: "Recuperación y reciclaje de materiales tecnológicos (RAEE) y residuos valorizables.",
+    compat: "Media", fund: 2009, ubi: "San Borja, Lima",
+    tipo: ["RAEE", "Valorizables"],
+    tel: "998 196 245", correo: "info@sar.pe",
+    web: "http://www.sar.pe",
+    dato: "Especialista en RAEE — insumos tecnológicos para proyectos de upcycling innovadores.",
+    lat: -12.0970, lng: -77.0050
+  },
+  {
+    nombre: "Kanay S.A.C.",
+    desc: "Operador EO-RS del grupo francés Seché. Gestión de residuos peligrosos con incineradora propia.",
+    compat: "Media", fund: 2003, ubi: "Villa El Salvador, Lima Sur",
+    tipo: ["Peligrosos"],
+    tel: "961 556 726", correo: "contacto.peru@sechegroup.com",
+    web: "https://sechegroup.com.pe/",
+    dato: "Empresa francesa con incineradora propia — especialización en residuos peligrosos.",
+    lat: -12.2100, lng: -76.9400
+  },
+  {
+    nombre: "Inversiones Jodain",
+    desc: "Gestión de residuos diversos. Empresa pequeña y en crecimiento ubicada en Puente Piedra.",
+    compat: "Media", fund: 2016, ubi: "Puente Piedra, Lima Norte",
+    tipo: ["Municipal", "Valorizables"],
+    tel: "3084221", correo: "jodaincusco@gmail.com",
+    web: null,
+    dato: "Empresa reciente con potencial de desarrollo conjunto y formación de alianza.",
+    lat: -11.8640, lng: -77.0790
+  },
+  {
+    nombre: "Comimtel Recycling",
+    desc: "Especialista en reciclaje de equipos electrónicos (RAEE) en San Martín de Porres.",
+    compat: "Baja", fund: 2004, ubi: "San Martín de Porres, Lima",
+    tipo: ["RAEE"],
+    tel: "923 519 916", correo: "info@comimtel.com",
+    web: "http://www.comimtel.com/",
+    dato: "Especialista en RAEE electrónico — nicho futuro para upcycling de componentes tecnológicos.",
+    lat: -12.0060, lng: -77.0920
+  }
+];
+
+const colorMap = {
+  "Muy Alta": { bg: "#22c55e", text: "#14532d", light: "#dcfce7", border: "#86efac" },
+  "Alta":     { bg: "#f59e0b", text: "#78350f", light: "#fef3c7", border: "#fcd34d" },
+  "Media":    { bg: "#f97316", text: "#7c2d12", light: "#ffedd5", border: "#fdba74" },
+  "Baja":     { bg: "#ef4444", text: "#7f1d1d", light: "#fee2e2", border: "#fca5a5" }
+};
+
+function makeIcon(compat) {
+  const col = colorMap[compat].bg;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="42" viewBox="0 0 32 42">
+    <filter id="sh"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity="0.25"/></filter>
+    <path d="M16 1C7.7 1 1 7.7 1 16c0 11 15 25 15 25S31 27 31 16C31 7.7 24.3 1 16 1z" fill="${col}" stroke="white" stroke-width="2" filter="url(#sh)"/>
+    <circle cx="16" cy="16" r="7.5" fill="white" fill-opacity="0.92"/>
+  </svg>`;
+  return L.icon({
+    iconUrl: 'data:image/svg+xml;base64,' + btoa(svg),
+    iconSize: [32, 42], iconAnchor: [16, 42], popupAnchor: [0, -44]
+  });
+}
+
+function makePopup(e) {
+  const c = colorMap[e.compat];
+  const tipos = e.tipo.map(t => `<span class="pop-tag">${t}</span>`).join('');
+  const webLink = e.web
+    ? `<a href="${e.web}" class="pop-link" target="_blank">🌐 Visitar sitio web</a>`
+    : '';
+  return `
+    <div>
+      <div class="pop-head" style="background:${c.light};border-bottom:1px solid ${c.border}">
+        <div class="pop-name">${e.nombre}</div>
+        <span class="pop-compat" style="background:${c.bg};color:#fff">
+          <span style="width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,0.7);display:inline-block"></span>
+          Compatibilidad ${e.compat}
+        </span>
+      </div>
+      <div class="pop-body">
+        <p class="pop-desc">${e.desc}</p>
+        <div class="pop-row"><span class="pop-icon">📍</span><span>${e.ubi}</span></div>
+        <div class="pop-row"><span class="pop-icon">🗓</span><span>Fundada en ${e.fund} &nbsp;·&nbsp; ${2024 - e.fund} años de operación</span></div>
+        <div class="pop-row"><span class="pop-icon">♻️</span><div class="pop-types">${tipos}</div></div>
+        <div class="pop-row"><span class="pop-icon">📞</span><span>${e.tel}</span></div>
+        <div class="pop-row"><span class="pop-icon">✉️</span><span style="word-break:break-all">${e.correo}</span></div>
+        <div class="pop-dato">💡 ${e.dato}</div>
+        ${webLink}
+      </div>
+    </div>`;
+}
+
+const map = L.map('map').setView([-12.08, -77.02], 11);
+
+L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
+  subdomains: 'abcd', maxZoom: 19
+}).addTo(map);
+
+empresas.forEach(e => {
+  const marker = L.marker([e.lat, e.lng], { icon: makeIcon(e.compat) }).addTo(map);
+  marker.bindPopup(makePopup(e), { maxWidth: 320, minWidth: 310 });
+  marker.bindTooltip(`<strong>${e.nombre}</strong><br><span style="color:#6b7280;font-weight:400;font-size:11px">${e.ubi}</span>`, {
+    direction: 'top', offset: [0, -44]
+  });
+});
+</script>
+</body>
+</html>
